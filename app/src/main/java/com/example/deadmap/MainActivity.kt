@@ -707,7 +707,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     return sb.toString()
                 }
                 cmd("ATZ"); cmd("ATE0"); cmd("ATL0"); cmd("ATS0"); cmd("ATSP0")
-                obdState = 2
+                obdState =2
                 while (!Thread.currentThread().isInterrupted) {
                     val r = cmd("010D").replace(" ", "")
                     val i = r.indexOf("410D")
