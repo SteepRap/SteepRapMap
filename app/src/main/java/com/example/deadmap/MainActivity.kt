@@ -530,7 +530,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         return out
     }
 
-    // OSRM даёт тип манёвра, а не текст — собираем русскую фразу сами
     private fun ruInstr(type: String, mod: String, name: String, exit: Int): String {
         val on = if (name.isNotBlank()) " на $name" else ""
         val dir = when (mod) {
@@ -706,34 +705,42 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 cmd("ATZ"); cmd("ATE0"); cmd("ATL0"); cmd("ATS0"); cmd("ATSP0")
                 obdState = 2
                 while (!Thread.currentThread().isInterrupted) {
-                    val r = cmd("010D").replace(" ", "").replace("\r", "").replace("\n", "")
+                    val r = cmd("010D").replace(" ", "")
                     val i = r.indexOf("410D")
                     if (i >= 0 && r.length >= i + 6) {
-                        obdKmh = r.substring(i + 4, i + 6).toInt(16).toDouble()
+                        val hex = r.substring(i + 4, i + 6)
+                        obdKmh = hex.toInt(16).toDouble()
                         lastObdMs = System.currentTimeMillis()
                     }
-                    Thread.sleep(150)
+                    Thread.sleep(200)
                 }
                 sock.close()
-            } catch (ex: InterruptedException) {
-            } catch (ex: Exception) {
+            } catch (e: Exception) {
                 obdState = 3
             }
-        }.also { it.start() }
+        }.apply { start() }
     }
 
     // ================= Жизненный цикл =================
     override fun onResume() {
-        super.onResume(); mapView.onResume(); startLocation()
-        sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        super.onResume()
+        mapView.onResume()
+        startLocation()
+        sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let {
+            sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
     }
-    override fun onPause() { super.onPause(); mapView.onPause() }
+
+    override fun onPause() {
+        super.onPause()
+        mapView.onPause()
+        if (locStarted) { try { lm.removeUpdates(locListener) } catch (e: Exception) {} locStarted = false }
+        sm.unregisterListener(this)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        sm.unregisterListener(this)
-        try { lm.removeUpdates(locListener) } catch (e: Exception) {}
-        NavState.cancelRequest = null; NavState.listeners.clear()
-        obdThread?.interrupt(); ui.removeCallbacksAndMessages(null)
-        tts?.shutdown(); mapView.onDetach()
+        obdThread?.interrupt()
+        tts?.stop(); tts?.shutdown()
     }
 }
