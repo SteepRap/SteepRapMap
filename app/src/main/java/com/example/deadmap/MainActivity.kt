@@ -51,7 +51,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.cachemanager.CacheManager
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
@@ -147,7 +147,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         super.onCreate(savedInstanceState)
         org.osmdroid.config.Configuration.getInstance().apply {
             load(applicationContext, getSharedPreferences("osm", MODE_PRIVATE))
-            userAgentValue = "SteepRapMap/1.0"
+            userAgentValue = "SteepRapMap/1.0 (https://github.com/SteepRap/SteepRapMap)"
         }
         sm = getSystemService(SENSOR_SERVICE) as SensorManager
         lm = getSystemService(LOCATION_SERVICE) as LocationManager
@@ -157,7 +157,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         mapView = MapView(this).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(XYTileSource("CartoVoyager", 0, 19, 256, ".png", arrayOf(
+                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
+            ), "© OpenStreetMap contributors © CARTO"))
             setMultiTouchControls(true)
             isTilesScaledToDpi = true
             controller.setZoom(17.0)
@@ -449,7 +453,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     // ================= Сеть: Nominatim (адреса) и OSRM (маршруты) =================
     private fun httpGet(u: String): String {
         val c = URL(u).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "SteepRapMap/1.0 (personal use)")
+        c.setRequestProperty("User-Agent", "SteepRapMap/1.0 (https://github.com/SteepRap/SteepRapMap)")
         c.connectTimeout = 8000; c.readTimeout = 12000
         if (c.responseCode !in 200..299) throw Exception("HTTP ${c.responseCode}")
         return c.inputStream.bufferedReader().readText()
